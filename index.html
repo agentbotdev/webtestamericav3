@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Testing IA - Inmobiliaria América Cardozo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    .chat-messages { scroll-behavior: smooth; }
+    .typing-dot {
+      animation: typingDot 1.4s infinite;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typingDot {
+      0%, 60%, 100% { opacity: 0.3; }
+      30% { opacity: 1; }
+    }
+  </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+  <div class="max-w-7xl mx-auto p-4">
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-amber-600 to-amber-700 text-white rounded-xl p-6 mb-6 shadow-lg">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-2xl font-bold">🤖 Testing Agentes IA</h1>
+          <p class="text-amber-100">Inmobiliaria América Cardozo</p>
+        </div>
+        <div class="text-right text-sm text-amber-100 flex items-center gap-4">
+          <p>Sesión: <span id="session-id" class="font-mono"></span></p>
+          <button onclick="newConversation()" class="px-3 py-1 bg-amber-500 hover:bg-amber-400 rounded-lg text-xs font-medium transition-colors">
+            🔄 Nueva conversación
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Config global -->
+    <div class="bg-white rounded-xl p-4 mb-6 shadow-sm">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Delay (segundos)</label>
+          <input type="number" id="delay-seconds" value="15" min="1" max="60"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-sm">
+        </div>
+        <div class="flex items-end gap-2">
+          <button onclick="saveConfig()"
+            class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-sm font-medium transition-colors">
+            Guardar Config
+          </button>
+          <button onclick="clearChats()"
+            class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg text-sm font-medium transition-colors">
+            Limpiar Chats
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chats Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Agente 1: Alquileres -->
+      <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+        <div class="bg-blue-600 text-white p-4">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center font-bold">A1</div>
+              <div>
+                <h2 class="font-semibold">Agente 1 - Alquileres</h2>
+                <p class="text-xs text-blue-200">Asesoramiento sobre alquileres</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="text-xs text-blue-200">
+                <span id="queue-a1">0</span> en cola
+              </div>
+              <button onclick="resetConversation('a1')" class="px-2 py-1 bg-blue-500 hover:bg-blue-400 rounded text-xs font-medium transition-colors" title="Nueva conversación">
+                🔄
+              </button>
+            </div>
+          </div>
+          <!-- Webhook input por agente -->
+          <div class="flex gap-2">
+            <input type="url" id="webhook-alquileres"
+              class="flex-1 px-3 py-1.5 text-sm border border-blue-400 rounded-lg bg-blue-700 text-white placeholder-blue-300 focus:ring-2 focus:ring-white focus:border-white"
+              placeholder="https://devn8n.agentbott.com/webhook/...">
+            <button onclick="saveWebhook('alquileres')"
+              class="px-3 py-1.5 bg-blue-500 hover:bg-blue-400 rounded-lg text-sm font-medium transition-colors">
+              Guardar
+            </button>
+          </div>
+        </div>
+
+        <div id="status-a1" class="hidden px-4 py-2 text-sm"></div>
+
+        <div id="messages-a1" class="chat-messages h-80 p-4 overflow-y-auto space-y-3 bg-gray-50">
+          <!-- Mensajes aquí -->
+        </div>
+
+        <!-- Lead info panel -->
+        <div id="lead-info-a1" class="hidden px-4 py-3 bg-gray-100 border-t">
+          <div class="flex items-center gap-2 text-sm">
+            <span class="font-medium">👤</span>
+            <span id="lead-nombre-a1"></span>
+            <span class="text-gray-400">·</span>
+            <span id="lead-etapa-a1" class="px-2 py-0.5 rounded text-xs font-medium"></span>
+            <span id="lead-temp-a1" class="px-2 py-0.5 rounded text-xs font-medium"></span>
+          </div>
+          <div class="text-xs text-gray-500 mt-1">
+            Lead ID: <span id="lead-id-a1" class="font-mono"></span>
+          </div>
+        </div>
+
+        <div class="p-4 border-t bg-white">
+          <div class="flex gap-2">
+            <input type="text" id="input-a1"
+              placeholder="Escribí tu mensaje para el Agente 1..."
+              class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              onkeypress="handleKeyPress(event, 'a1')">
+            <button onclick="sendMessage('a1')"
+              class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors">
+              Enviar
+            </button>
+          </div>
+          <p class="text-xs text-gray-500 mt-2">
+            Se enviará en <span id="timer-a1">15</span>s | <span id="count-a1">0</span> mensaje(s) en cola
+          </p>
+        </div>
+      </div>
+
+      <!-- Agente 2: Ventas -->
+      <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+        <div class="bg-emerald-600 text-white p-4">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 bg-emerald-500 rounded-full flex items-center justify-center font-bold">A2</div>
+              <div>
+                <h2 class="font-semibold">Agente 2 - Ventas</h2>
+                <p class="text-xs text-emerald-200">Gestión de propiedades en venta</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="text-xs text-emerald-200">
+                <span id="queue-a2">0</span> en cola
+              </div>
+              <button onclick="resetConversation('a2')" class="px-2 py-1 bg-emerald-500 hover:bg-emerald-400 rounded text-xs font-medium transition-colors" title="Nueva conversación">
+                🔄
+              </button>
+            </div>
+          </div>
+          <!-- Webhook input por agente -->
+          <div class="flex gap-2">
+            <input type="url" id="webhook-ventas"
+              class="flex-1 px-3 py-1.5 text-sm border border-emerald-400 rounded-lg bg-emerald-700 text-white placeholder-emerald-300 focus:ring-2 focus:ring-white focus:border-white"
+              placeholder="https://devn8n.agentbott.com/webhook/...">
+            <button onclick="saveWebhook('ventas')"
+              class="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 rounded-lg text-sm font-medium transition-colors">
+              Guardar
+            </button>
+          </div>
+        </div>
+
+        <div id="status-a2" class="hidden px-4 py-2 text-sm"></div>
+
+        <div id="messages-a2" class="chat-messages h-80 p-4 overflow-y-auto space-y-3 bg-gray-50">
+          <!-- Mensajes aquí -->
+        </div>
+
+        <!-- Lead info panel -->
+        <div id="lead-info-a2" class="hidden px-4 py-3 bg-gray-100 border-t">
+          <div class="flex items-center gap-2 text-sm">
+            <span class="font-medium">👤</span>
+            <span id="lead-nombre-a2"></span>
+            <span class="text-gray-400">·</span>
+            <span id="lead-etapa-a2" class="px-2 py-0.5 rounded text-xs font-medium"></span>
+            <span id="lead-temp-a2" class="px-2 py-0.5 rounded text-xs font-medium"></span>
+          </div>
+          <div class="text-xs text-gray-500 mt-1">
+            Lead ID: <span id="lead-id-a2" class="font-mono"></span>
+          </div>
+        </div>
+
+        <div class="p-4 border-t bg-white">
+          <div class="flex gap-2">
+            <input type="text" id="input-a2"
+              placeholder="Escribí tu mensaje para el Agente 2..."
+              class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+              onkeypress="handleKeyPress(event, 'a2')">
+            <button onclick="sendMessage('a2')"
+              class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium transition-colors">
+              Enviar
+            </button>
+          </div>
+          <p class="text-xs text-gray-500 mt-2">
+            Se enviará en <span id="timer-a2">15</span>s | <span id="count-a2">0</span> mensaje(s) en cola
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pending Messages Panel -->
+    <div class="mt-6 bg-white rounded-xl p-4 shadow-sm">
+      <h3 class="font-semibold text-gray-800 mb-3">📋 Mensajes Pendientes por Enviar</h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-blue-50 rounded-lg p-3">
+          <h4 class="text-sm font-medium text-blue-800 mb-2">Agente 1 - Alquileres</h4>
+          <ul id="pending-a1" class="space-y-1 text-sm text-gray-600"></ul>
+        </div>
+        <div class="bg-emerald-50 rounded-lg p-3">
+          <h4 class="text-sm font-medium text-emerald-800 mb-2">Agente 2 - Ventas</h4>
+          <ul id="pending-a2" class="space-y-1 text-sm text-gray-600"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Configuración
+    const CONFIG = {
+      DEFAULT_WEBHOOK: '',
+      DEFAULT_DELAY: 15,
+      SESSION_PREFIX: 'web_',
+      TIMEOUT: 30000
+    };
+
+    // Estado
+    let sessionId = CONFIG.SESSION_PREFIX + Date.now();
+    let config = {
+      delaySeconds: parseInt(localStorage.getItem('delay_seconds')) || CONFIG.DEFAULT_DELAY,
+      webhookAlquileres: localStorage.getItem('webhook_alquileres') || '',
+      webhookVentas: localStorage.getItem('webhook_ventas') || ''
+    };
+
+    let queues = {
+      a1: [],
+      a2: []
+    };
+    let timers = {
+      a1: null,
+      a2: null
+    };
+    let timeLeft = {
+      a1: config.delaySeconds,
+      a2: config.delaySeconds
+    };
+
+    // Inicialización
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('session-id').textContent = sessionId;
+      document.getElementById('delay-seconds').value = config.delaySeconds;
+      document.getElementById('webhook-alquileres').value = config.webhookAlquileres;
+      document.getElementById('webhook-ventas').value = config.webhookVentas;
+      updateTimerDisplay();
+      startCountdowns();
+    });
+
+    function saveConfig() {
+      config.delaySeconds = parseInt(document.getElementById('delay-seconds').value) || CONFIG.DEFAULT_DELAY;
+      localStorage.setItem('delay_seconds', config.delaySeconds);
+
+      timeLeft.a1 = config.delaySeconds;
+      timeLeft.a2 = config.delaySeconds;
+      updateTimerDisplay();
+
+      showToast('Configuración guardada', 'success');
+    }
+
+    function saveWebhook(type) {
+      const input = document.getElementById(`webhook-${type}`);
+      const url = input.value.trim();
+
+      if (type === 'alquileres') {
+        config.webhookAlquileres = url;
+        localStorage.setItem('webhook_alquileres', url);
+      } else {
+        config.webhookVentas = url;
+        localStorage.setItem('webhook_ventas', url);
+      }
+
+      showToast(`Webhook de ${type} guardado`, 'success');
+    }
+
+    function newConversation() {
+      sessionId = CONFIG.SESSION_PREFIX + Date.now();
+      document.getElementById('session-id').textContent = sessionId;
+      clearChats();
+      showToast('Nueva conversación iniciada', 'info');
+    }
+
+    function resetConversation(agent) {
+      // Limpiar solo ese agente
+      document.getElementById(`messages-${agent}`).innerHTML = '';
+      queues[agent] = [];
+
+      // Resetear timer
+      if (timers[agent]) clearInterval(timers[agent]);
+      timeLeft[agent] = config.delaySeconds;
+      updateTimerDisplay();
+      updatePendingDisplay();
+      updateQueueCount();
+
+      // Ocultar lead info y status
+      document.getElementById(`lead-info-${agent}`).classList.add('hidden');
+      document.getElementById(`status-${agent}`).classList.add('hidden');
+
+      // Generar nuevo session ID para este agente
+      const agentName = agent === 'a1' ? 'Alquileres' : 'Ventas';
+      showToast(`🔄 Conversación de ${agentName} reseteada`, 'info');
+    }
+
+    function clearChats() {
+      document.getElementById('messages-a1').innerHTML = '';
+      document.getElementById('messages-a2').innerHTML = '';
+      queues.a1 = [];
+      queues.a2 = [];
+      updatePendingDisplay();
+      updateQueueCount();
+
+      // Ocultar lead info y status
+      document.getElementById('lead-info-a1').classList.add('hidden');
+      document.getElementById('lead-info-a2').classList.add('hidden');
+      document.getElementById('status-a1').classList.add('hidden');
+      document.getElementById('status-a2').classList.add('hidden');
+    }
+
+    // Manejo de mensajes
+    function handleKeyPress(event, agent) {
+      if (event.key === 'Enter') {
+        sendMessage(agent);
+      }
+    }
+
+    function sendMessage(agent) {
+      const input = document.getElementById(`input-${agent}`);
+      const message = input.value.trim();
+
+      if (!message) return;
+
+      // Verificar webhook configurado
+      const webhookUrl = agent === 'a1' ? config.webhookAlquileres : config.webhookVentas;
+      if (!webhookUrl) {
+        showToast('⚠️ Configurá el webhook URL primero', 'error');
+        return;
+      }
+
+      // Mostrar mensaje del usuario inmediatamente
+      addMessage(agent, 'user', message);
+      input.value = '';
+
+      // Agregar a la cola
+      queues[agent].push(message);
+      updatePendingDisplay();
+      updateQueueCount();
+
+      // Reiniciar timer si es el primer mensaje en cola
+      if (queues[agent].length === 1) {
+        timeLeft[agent] = config.delaySeconds;
+        startTimer(agent);
+      }
+    }
+
+    function startTimer(agent) {
+      if (timers[agent]) clearInterval(timers[agent]);
+
+      timers[agent] = setInterval(() => {
+        timeLeft[agent]--;
+        updateTimerDisplay();
+
+        if (timeLeft[agent] <= 0) {
+          clearInterval(timers[agent]);
+          flushQueue(agent);
+        }
+      }, 1000);
+    }
+
+    function startCountdowns() {
+      setInterval(() => {
+        updateTimerDisplay();
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      document.getElementById('timer-a1').textContent = timeLeft.a1;
+      document.getElementById('timer-a2').textContent = timeLeft.a2;
+    }
+
+    function updateQueueCount() {
+      document.getElementById('queue-a1').textContent = queues.a1.length;
+      document.getElementById('queue-a2').textContent = queues.a2.length;
+      document.getElementById('count-a1').textContent = queues.a1.length;
+      document.getElementById('count-a2').textContent = queues.a2.length;
+    }
+
+    function updatePendingDisplay() {
+      const pendingA1 = document.getElementById('pending-a1');
+      const pendingA2 = document.getElementById('pending-a2');
+
+      pendingA1.innerHTML = queues.a1.map((m, i) => `<li>${i + 1}. ${escapeHtml(m)}</li>`).join('') || '<li class="text-gray-400">Sin mensajes</li>';
+      pendingA2.innerHTML = queues.a2.map((m, i) => `<li>${i + 1}. ${escapeHtml(m)}</li>`).join('') || '<li class="text-gray-400">Sin mensajes</li>';
+    }
+
+    // Mostrar estado
+    function showStatus(agent, message, type) {
+      const statusEl = document.getElementById(`status-${agent}`);
+      statusEl.classList.remove('hidden', 'bg-green-50', 'text-green-700', 'bg-red-50', 'text-red-700', 'bg-blue-50', 'text-blue-700');
+
+      if (type === 'loading') {
+        statusEl.className = 'px-4 py-2 text-sm bg-blue-50 text-blue-700 flex items-center gap-2';
+        statusEl.innerHTML = `<span class="animate-spin">⏳</span> ${message}`;
+      } else if (type === 'success') {
+        statusEl.className = 'px-4 py-2 text-sm bg-green-50 text-green-700';
+        statusEl.textContent = '✅ ' + message;
+      } else if (type === 'error') {
+        statusEl.className = 'px-4 py-2 text-sm bg-red-50 text-red-700';
+        statusEl.textContent = '❌ Error · ' + message;
+      }
+
+      setTimeout(() => {
+        statusEl.classList.add('hidden');
+      }, 5000);
+    }
+
+    // Mostrar info del lead
+    function showLeadInfo(agent, lead) {
+      const leadInfoEl = document.getElementById(`lead-info-${agent}`);
+      const nombreEl = document.getElementById(`lead-nombre-${agent}`);
+      const etapaEl = document.getElementById(`lead-etapa-${agent}`);
+      const tempEl = document.getElementById(`lead-temp-${agent}`);
+      const idEl = document.getElementById(`lead-id-${agent}`);
+
+      if (!lead || !lead.id) {
+        leadInfoEl.classList.add('hidden');
+        return;
+      }
+
+      leadInfoEl.classList.remove('hidden');
+      nombreEl.textContent = lead.nombre || 'Sin nombre';
+      etapaEl.textContent = lead.etapa || 'sin etapa';
+      idEl.textContent = lead.id.substring(0, 8) + '...';
+
+      // Badge de temperatura
+      const temp = lead.temperatura || 'frio';
+      tempEl.textContent = temp.replace('_', ' ');
+
+      tempEl.className = 'px-2 py-0.5 rounded text-xs font-medium';
+      etapaEl.className = 'px-2 py-0.5 rounded text-xs font-medium bg-gray-200 text-gray-700';
+
+      switch (temp) {
+        case 'frio':
+          tempEl.classList.add('bg-blue-100', 'text-blue-700');
+          break;
+        case 'tibio':
+          tempEl.classList.add('bg-amber-100', 'text-amber-700');
+          break;
+        case 'caliente':
+          tempEl.classList.add('bg-orange-100', 'text-orange-700');
+          break;
+        case 'ultra_caliente':
+          tempEl.classList.add('bg-red-100', 'text-red-700');
+          break;
+        default:
+          tempEl.classList.add('bg-gray-100', 'text-gray-700');
+      }
+    }
+
+    async function flushQueue(agent) {
+      const messages = queues[agent];
+      if (messages.length === 0) return;
+
+      const agentType = agent === 'a1' ? 'alquileres' : 'ventas';
+
+      // Mostrar estado de carga
+      showStatus(agent, 'Enviando...', 'loading');
+
+      try {
+        const response = await callWebhook(agent, messages);
+
+        // Procesar mensajes del agente
+        if (response.data && response.data.mensajes) {
+          response.data.mensajes.forEach(msg => {
+            addMessage(agent, 'agent', msg);
+          });
+        } else if (response.data) {
+          addMessage(agent, 'error', JSON.stringify(response.data, null, 2));
+        } else {
+          addMessage(agent, 'error', 'Respuesta vacía del servidor');
+        }
+
+        // Mostrar estado de éxito
+        const msgCount = response.data?.mensajes?.length || 0;
+        showStatus(agent, `${msgCount} mensaje(s) recibido(s)`, 'success');
+
+        // Mostrar info del lead si existe
+        if (response.data && response.data.lead) {
+          showLeadInfo(agent, response.data.lead);
+        }
+
+      } catch (error) {
+        removeTyping(agent);
+
+        let errorMessage = error.message || 'Error desconocido';
+
+        // Detectar error CORS
+        if (error.message.includes('Failed to fetch') || error.message === 'NetworkError') {
+          errorMessage = 'Error CORS — En n8n, el workflow debe tener habilitado "Allow all origins" en el nodo Webhook';
+        }
+
+        if (error.timeout) {
+          addMessage(agent, 'error', '⏳ El agente tardó demasiado. Intentá de nuevo.');
+          showStatus(agent, 'Timeout (30s)', 'error');
+        } else {
+          addMessage(agent, 'error', '❌ ' + errorMessage);
+          showStatus(agent, errorMessage, 'error');
+        }
+      }
+
+      // Limpiar cola
+      queues[agent] = [];
+      updatePendingDisplay();
+      updateQueueCount();
+
+      // Resetear timer
+      timeLeft[agent] = config.delaySeconds;
+      updateTimerDisplay();
+    }
+
+    async function callWebhook(agent, messages) {
+      const webhookUrl = agent === 'a1' ? config.webhookAlquileres : config.webhookVentas;
+
+      if (!webhookUrl) {
+        throw new Error('No hay webhook configurado');
+      }
+
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), CONFIG.TIMEOUT);
+
+      try {
+        const response = await fetch(webhookUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            agent: agent,
+            messages: messages,
+            session_id: sessionId
+          }),
+          signal: controller.signal
+        });
+
+        clearTimeout(timeout);
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+
+        return await response.json();
+      } catch (error) {
+        clearTimeout(timeout);
+        if (error.name === 'AbortError') {
+          throw { timeout: true, message: 'Timeout' };
+        }
+        throw error;
+      }
+    }
+
+    // UI Helpers
+    function addMessage(agent, type, content) {
+      const container = document.getElementById(`messages-${agent}`);
+      const color = agent === 'a1' ? 'blue' : 'emerald';
+
+      let messageClass = '';
+
+      switch (type) {
+        case 'user':
+          messageClass = 'bg-gray-800 text-white ml-auto';
+          break;
+        case 'agent':
+          messageClass = `bg-${color}-600 text-white`;
+          break;
+        case 'error':
+          messageClass = 'bg-red-500 text-white';
+          break;
+      }
+
+      const div = document.createElement('div');
+      div.className = `${messageClass} max-w-[80%] rounded-2xl px-4 py-2 ${type === 'user' ? 'rounded-br-md' : 'rounded-bl-md'}`;
+
+      if (type === 'error' && (content.startsWith('{') || content.startsWith('['))) {
+        div.innerHTML = `<pre class="text-xs overflow-x-auto whitespace-pre-wrap">${escapeHtml(content)}</pre>`;
+      } else {
+        div.textContent = content;
+      }
+
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function showTyping(agent) {
+      const container = document.getElementById(`messages-${agent}`);
+      const color = agent === 'a1' ? 'blue' : 'emerald';
+
+      const div = document.createElement('div');
+      div.id = `typing-${agent}`;
+      div.className = `bg-${color}-600 text-white max-w-[80%] rounded-2xl px-4 py-3 rounded-bl-md flex items-center gap-2`;
+      div.innerHTML = `
+        <span class="text-sm">Procesando</span>
+        <div class="flex gap-1">
+          <span class="typing-dot w-2 h-2 bg-white rounded-full"></span>
+          <span class="typing-dot w-2 h-2 bg-white rounded-full"></span>
+          <span class="typing-dot w-2 h-2 bg-white rounded-full"></span>
+        </div>
+      `;
+
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function removeTyping(agent) {
+      const typing = document.getElementById(`typing-${agent}`);
+      if (typing) typing.remove();
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function showToast(message, type = 'info') {
+      const colors = {
+        success: 'bg-green-600',
+        error: 'bg-red-600',
+        info: 'bg-blue-600'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `fixed bottom-4 right-4 ${colors[type]} text-white px-4 py-2 rounded-lg shadow-lg z-50`;
+      toast.textContent = message;
+
+      document.body.appendChild(toast);
+
+      setTimeout(() => {
+        toast.remove();
+      }, 3000);
+    }
+  </script>
+</body>
+</html>
